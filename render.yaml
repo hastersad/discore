@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: discore-server
+    runtime: node
+    plan: free
+    buildCommand: cd server && npm install
+    startCommand: node server/server.js
+    healthCheckPath: /health
