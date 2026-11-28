@@ -5,24 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Discore</title>
 <style>
-:root{--bg:#12151f;--side:#0c0e15;--panel:#1b1f2d;--line:#252a3b;--ac:#3ddbb0;--tx:#e8eaf2;--mu:#8a90a6;--bad:#ff6b6b}
+:root{--bg:#12151f;--side:#0c0e15;--panel:#1b1f2d;--line:#252a3b;--ac:#3ddbb0;--acx:#06241c;--tx:#e8eaf2;--mu:#8a90a6;--bad:#ff6b6b}
+:root[data-theme=light]{--bg:#f4f5fa;--side:#e6e8f1;--panel:#fff;--line:#d3d6e4;--tx:#1b1f2d;--mu:#5d6379}
 *{box-sizing:border-box}
-html{background:var(--bg)}
 body{margin:0;height:100dvh;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 input{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
-.go,.sm{background:var(--ac);color:#06241c;border:0;border-radius:8px;padding:10px 14px;font-weight:700}
+.go,.sm{background:var(--ac);color:var(--acx);border:0;border-radius:8px;padding:10px 14px;font-weight:700}
 .mu{color:var(--mu);margin:8px 0}
-#boot{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
-#boot h1{margin:0;font-size:30px}
-#boot p{margin:0;max-width:340px}
-.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ac);animation:sp 0.9s linear infinite}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:8px;z-index:30}
+.full{position:fixed;inset:0;background:var(--bg);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+.spin{width:38px;height:38px;border:4px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-#net{position:fixed;top:0;left:0;right:0;background:var(--bad);color:#2a0606;text-align:center;padding:4px;z-index:20;font-size:13px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:8px;z-index:20}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
 #auth{height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
 #af{width:min(340px,100%);display:grid;gap:12px}
 #af h1{margin:0;font-size:30px}
@@ -32,7 +30,8 @@ input{background:var(--panel);border:1px solid var(--line);border-radius:8px;pad
 #aerr{color:var(--bad);min-height:20px;margin:0}
 #app{height:100%;display:flex}
 #side{width:260px;background:var(--side);display:flex;flex-direction:column;flex-shrink:0}
-#head{padding:14px 16px;display:flex;justify-content:space-between;font-weight:700}
+#head{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+#head button{background:none;border:0;font-size:18px}
 #add{display:flex;gap:6px;padding:0 12px 10px}
 #add .sm{padding:8px 12px}
 #reqs{padding:0 12px}
@@ -41,7 +40,7 @@ input{background:var(--panel);border:1px solid var(--line);border-radius:8px;pad
 .rq button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
 #flist{flex:1;overflow:auto;padding:4px 8px}
 .fr{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:8px 10px}
-.fr:hover{background:#171b28}.fr.on{background:var(--panel)}
+.fr:hover,.fr.on{background:var(--panel)}
 .fr span{flex:1}.fr em{color:var(--ac);font-style:normal}
 .dot{width:9px;height:9px;border-radius:50%;background:#444a5e}.dot.up{background:var(--ac)}
 #foot{padding:10px;border-top:1px solid var(--line);display:grid;gap:6px}
@@ -50,7 +49,11 @@ input{background:var(--panel);border:1px solid var(--line);border-radius:8px;pad
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
 #empty{margin:auto;color:var(--mu);text-align:center;padding:20px}
 #chat{flex:1;display:flex;flex-direction:column;min-height:0}
-#top{padding:12px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#top{padding:10px 18px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;font-weight:600}
+#top #peer{flex:1}
+#top input{width:150px;padding:6px 10px}
+#top button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+#top .sm{border:0}
 #callbar{background:var(--panel);border-bottom:1px solid var(--ac);padding:8px 18px;display:flex;gap:10px;align-items:center}
 #callbar span{flex:1}
 #callbar button{border-radius:6px;border:1px solid var(--line);background:var(--side);padding:5px 12px}
@@ -58,18 +61,25 @@ input{background:var(--panel);border:1px solid var(--line);border-radius:8px;pad
 .m b{margin-right:8px}.m time{color:var(--mu);font-size:12px}
 .m p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .m.me b{color:var(--ac)}
+mark{background:var(--ac);color:var(--acx);border-radius:3px}
 #box{display:flex;gap:8px;padding:12px 18px}
-@media(max-width:640px){#side{width:170px}}
+#emo{display:flex;flex-wrap:wrap;gap:4px;padding:6px 18px;border-top:1px solid var(--line)}
+#emo button{background:none;border:0;font-size:20px}
+dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(340px,92vw)}
+dialog::backdrop{background:#0008}
+dialog h3{margin:0 0 12px}
+.row{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);padding:0}
+@media(max-width:640px){#side{width:170px}#top input{width:90px}}
 </style>
 </head>
 <body>
-<div id="net" hidden>Нет связи с сервером. Подключаюсь заново…</div>
 <div id="toast" hidden></div>
 
-<div id="boot">
-  <h1>Discore</h1>
-  <div class="spin"></div>
-  <p class="mu" id="bootmsg">Подключаюсь к серверу…</p>
+<div id="boot" class="full"><div class="spin"></div><div>Подключение к серверу...</div></div>
+<div id="fail" class="full" hidden>
+  <div id="ftx" style="max-width:380px">Не удалось подключиться к серверу. Проверьте интернет и попробуйте позже</div>
+  <button class="go" id="fbtn">Повторить</button>
 </div>
 
 <div id="auth" hidden>
@@ -85,7 +95,7 @@ input{background:var(--panel);border:1px solid var(--line);border-radius:8px;pad
 
 <div id="app" hidden>
   <aside id="side">
-    <div id="head"><span id="me"></span></div>
+    <div id="head"><span id="me"></span><button id="gear" title="Настройки" aria-label="Настройки">⚙</button></div>
     <form id="add"><input id="an" placeholder="Имя друга" maxlength="20"><button class="sm">Добавить</button></form>
     <div id="reqs"></div>
     <div id="flist"></div>
@@ -98,22 +108,30 @@ input{background:var(--panel);border:1px solid var(--line);border-radius:8px;pad
     <div id="callbar" hidden></div>
     <div id="empty">Добавь друга по имени, и вы сможете писать друг другу и звонить.</div>
     <div id="chat" hidden>
-      <div id="top"><span id="peer"></span><button class="sm" id="call">Позвонить</button></div>
+      <div id="top"><span id="peer"></span><input id="q" placeholder="Поиск" aria-label="Поиск по чату"><button id="exp" title="Экспорт переписки">⬇</button><button class="sm" id="call">Позвонить</button></div>
       <div id="log"></div>
-      <form id="box"><input id="tx" maxlength="2000" placeholder="Напиши сообщение" autocomplete="off"><button class="go">Отправить</button></form>
+      <div id="emo" hidden></div>
+      <form id="box"><button type="button" id="emb" aria-label="Эмодзи" style="background:none;border:0;font-size:20px">😊</button><input id="tx" maxlength="2000" placeholder="Напиши сообщение" autocomplete="off"><button class="go">Отправить</button></form>
     </div>
   </section>
 </div>
 
+<dialog id="set">
+  <h3>Настройки</h3>
+  <div class="row"><span>Тема</span><button class="sm" id="thm">Светлая / тёмная</button></div>
+  <div class="row"><span>Цвет</span><span id="acs"></span></div>
+  <div class="row" id="asr" hidden><label><input type="checkbox" id="as" style="width:auto"> Запускать вместе с Windows</label></div>
+  <div class="row"><button class="sm" id="cl">Закрыть</button></div>
+</dialog>
+
 <script>
 const $ = s => document.querySelector(s);
-let ws, me = null, S = { friends: [], inc: [], out: [] }, cur = null, pc = null, stream = null;
+let ws, me = null, S = { friends: [], inc: [], out: [] }, cur = null, pc = null, stream = null, tries = 0, bootT = null;
 let callWith = null, ringing = null, muted = false, mode = 'login', cfg = { server: location.origin, hotkey: null };
-const unread = new Set(), audio = new Audio();
-audio.autoplay = true;
-
-const saved = () => { try { return JSON.parse(localStorage.getItem('dc') || 'null'); } catch { return null; } };
-const keep = v => { try { v ? localStorage.setItem('dc', JSON.stringify(v)) : localStorage.removeItem('dc'); } catch {} };
+const unread = new Set(), audio = new Audio(); audio.autoplay = true;
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: k => { try { localStorage.removeItem(k); } catch {} } };
+const saved = () => { try { return JSON.parse(ls.get('dc') || 'null'); } catch { return null; } };
+const keep = v => v ? ls.set('dc', JSON.stringify(v)) : ls.del('dc');
 const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
 const mk = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const btn = (t, f) => { const b = mk('button', t); b.type = 'button'; b.onclick = f; return b; };
@@ -124,43 +142,63 @@ function beep(f) {
     setTimeout(() => a.close(), 300); } catch {}
 }
 
-// ---------- соединение ----------
-const hideBoot = () => { $('#boot').hidden = true; };
-function connect() {
-  let w;
-  try { w = ws = new WebSocket(cfg.server.replace(/^http/, 'ws')); } catch { $('#net').hidden = false; return setTimeout(connect, 3000); }
-  // бесплатный сервер на Render просыпается до минуты: пояснение для человека и повтор, если соединение зависло
-  const slow = setTimeout(() => { if (w.readyState === 0 && !$('#boot').hidden) $('#bootmsg').textContent = 'Сервер просыпается, это может занять до минуты. Подожди немного…'; }, 4000);
-  const stuck = setTimeout(() => { if (w.readyState === 0) { try { w.close(); } catch {} } }, 20000);
-  w.onopen = () => { clearTimeout(slow); clearTimeout(stuck); $('#net').hidden = true; const s = saved(); s ? send({ t: 'auth', mode: 'token', user: s.user, token: s.token }) : showAuth(); };
-  w.onmessage = e => { try { on(JSON.parse(e.data)); } catch (err) { console.error(err); } };
-  w.onclose = () => {
-    clearTimeout(slow); clearTimeout(stuck);
-    if (w !== ws) return;
-    if (!$('#boot').hidden) $('#bootmsg').textContent = 'Не получается подключиться. Пробую ещё раз…'; else $('#net').hidden = false;
-    if (callWith) end('Связь потеряна');
-    setTimeout(connect, 2000);
-  };
+// ---------- экраны загрузки и ошибки ----------
+const NOCONN = 'Не удалось подключиться к серверу. Проверьте интернет и попробуйте позже';
+function showFail(text, label, action) {
+  clearTimeout(bootT); $('#boot').hidden = true; $('#fail').hidden = false;
+  $('#ftx').textContent = text; $('#fbtn').textContent = label || 'Повторить';
+  $('#fbtn').onclick = action || retry;
 }
-function showAuth() { hideBoot(); $('#app').hidden = true; $('#auth').hidden = false; }
+function retry() { tries = 0; $('#fail').hidden = true; $('#boot').hidden = false; clearTimeout(retry.t); try { ws && ws.close(); } catch {} connect(); }
+window.onerror = m => { console.error('Ошибка:', m); showFail('Произошла ошибка: ' + m, 'Перезапустить', () => location.reload()); };
+window.onunhandledrejection = e => { console.error('Ошибка:', e.reason); showFail('Произошла ошибка: ' + ((e.reason && e.reason.message) || e.reason), 'Перезапустить', () => location.reload()); };
+
+// ---------- соединение ----------
+function connect() {
+  clearTimeout(bootT);
+  if (!$('#boot').hidden) bootT = setTimeout(() => {
+    console.warn('Сервер не ответил за 10 секунд:', cfg.server);
+    showFail(NOCONN); try { ws.close(); } catch {}
+  }, 10000);
+  try { ws = new WebSocket(cfg.server.replace(/^http/, 'ws')); }
+  catch (e) { console.error('Неверный адрес сервера:', cfg.server, e); return showFail(NOCONN); }
+  ws.onopen = () => {
+    clearTimeout(bootT); tries = 0; $('#boot').hidden = true; $('#fail').hidden = true;
+    const s = saved(); s ? send({ t: 'auth', mode: 'token', user: s.user, token: s.token }) : showAuth();
+  };
+  ws.onmessage = e => on(JSON.parse(e.data));
+  ws.onclose = () => {
+    if (callWith) end('Связь потеряна');
+    if (!$('#boot').hidden || !$('#fail').hidden) return;      // ещё не подключались: решает таймер на 10 секунд
+    const d = Math.min(30000, 1000 * 2 ** tries++);            // экспоненциальная пауза
+    console.warn('Соединение потеряно, повтор через', d, 'мс');
+    clearTimeout(retry.t); retry.t = setTimeout(connect, d);
+  };
+  ws.onerror = () => console.error('Ошибка соединения с', cfg.server);
+}
+function showAuth() { $('#app').hidden = true; $('#auth').hidden = false; }
 
 function on(m) {
   if (m.t === 'authed') {
     me = m.name; keep({ user: m.name, token: m.token });
-    hideBoot(); $('#auth').hidden = true; $('#app').hidden = false; $('#me').textContent = m.name;
+    $('#auth').hidden = true; $('#app').hidden = false; $('#me').textContent = m.name;
     if (cur) send({ t: 'history', with: cur });
   } else if (m.t === 'err') {
     if (m.auth) { keep(null); showAuth(); $('#aerr').textContent = m.text; }
     else { toast(m.text); if (m.call) { callWith = null; bar(''); head(); } }
   } else if (m.t === 'state') { S = m; render(); }
-  else if (m.t === 'hist') { if (m.with === cur) { $('#log').innerHTML = ''; m.msgs.forEach(addMsg); } }
+  else if (m.t === 'hist') { if (m.with === cur) { $('#log').innerHTML = ''; m.msgs.forEach(addMsg); filter(); } }
   else if (m.t === 'dm') {
-    if (m.peer === cur) addMsg(m.msg);
-    else if (m.msg.from !== me) { unread.add(m.peer); render(); beep(520); }
+    if (m.peer === cur) { addMsg(m.msg); filter(); }
+    if (m.msg.from !== me && (m.peer !== cur || document.hidden)) {
+      unread.add(m.peer); render(); beep(520); badge();
+      if (window.desk) desk.notify(m.msg.from, m.msg.text);
+    }
   }
   else if (m.t === 'ring') {
     if (callWith || ringing) return send({ t: 'answer', to: m.from, ok: false });
     ringing = m.from; beep(660); setTimeout(() => beep(880), 200);
+    if (window.desk) desk.notify('Звонок', m.from + ' звонит…');
     bar(m.from + ' звонит…', [
       btn('Принять', () => { const f = ringing; ringing = null; callWith = f; accept(f); }),
       btn('Отклонить', () => { send({ t: 'answer', to: ringing, ok: false }); ringing = null; bar(''); })
@@ -208,16 +246,39 @@ function head() {
   c.textContent = f && !f.online ? 'Не в сети' : 'Позвонить';
 }
 function open(name) {
-  cur = name; unread.delete(name); $('#empty').hidden = true; $('#chat').hidden = false;
+  cur = name; unread.delete(name); badge(); $('#empty').hidden = true; $('#chat').hidden = false; $('#q').value = '';
   $('#log').innerHTML = ''; send({ t: 'history', with: name }); render(); $('#tx').focus();
 }
 function addMsg(m) {
   const d = mk('div', '', 'm' + (m.from === me ? ' me' : ''));
+  d.dataset.t = m.text.toLowerCase(); d.dataset.f = m.from; d.dataset.ts = m.ts;
   d.append(mk('b', m.from), mk('time', new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), mk('p', m.text));
   const l = $('#log'); l.append(d); l.scrollTop = l.scrollHeight;
 }
 $('#add').onsubmit = e => { e.preventDefault(); const v = $('#an').value.trim(); if (v) { send({ t: 'addfriend', user: v }); $('#an').value = ''; } };
 $('#box').onsubmit = e => { e.preventDefault(); const v = $('#tx').value.trim(); if (v && cur) { send({ t: 'dm', to: cur, text: v }); $('#tx').value = ''; } };
+
+// ---------- поиск, экспорт, эмодзи ----------
+function filter() {
+  const q = $('#q').value.trim().toLowerCase();
+  document.querySelectorAll('#log .m').forEach(d => {
+    const p = d.querySelector('p'), txt = d.dataset.raw || (d.dataset.raw = p.textContent);
+    d.hidden = !!q && !d.dataset.t.includes(q);
+    p.textContent = '';
+    const i = q ? txt.toLowerCase().indexOf(q) : -1;
+    if (i < 0) p.append(txt); else p.append(txt.slice(0, i), mk('mark', txt.slice(i, i + q.length)), txt.slice(i + q.length));
+  });
+}
+$('#q').oninput = filter;
+$('#exp').onclick = () => {
+  const lines = [...document.querySelectorAll('#log .m')].map(d => '[' + new Date(+d.dataset.ts).toLocaleString() + '] ' + d.dataset.f + ': ' + d.dataset.raw);
+  const a = mk('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'discore-' + cur + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+['😀','😂','😍','😎','🤔','😢','😡','👍','👎','🙏','🔥','🎉','❤️','💀','👀','✅'].forEach(e => {
+  $('#emo').append(btn(e, () => { $('#tx').value += e; $('#tx').focus(); }));
+});
+$('#emb').onclick = () => { $('#emo').hidden = !$('#emo').hidden; };
 
 // ---------- звонки ----------
 function bar(text, btns = []) {
@@ -275,7 +336,6 @@ function applyMute() {
 }
 function toggleMute() { muted = !muted; applyMute(); beep(muted ? 330 : 660); }
 $('#mst').onclick = toggleMute;
-
 function accel(e) {
   const c = e.code;
   const main = /^Key(.)$/.test(c) ? c[3] : /^Digit(.)$/.test(c) ? c[5] : /^F\d+$/.test(c) ? c
@@ -296,10 +356,34 @@ $('#hk').onclick = () => {
   window.addEventListener('keydown', h, true);
 };
 
+// ---------- значок непрочитанных ----------
+function badge() {
+  if (!window.desk) return;
+  const n = unread.size, c = mk('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'); g.fillStyle = '#ff4d4f'; g.beginPath(); g.arc(16, 16, 15, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n > 9 ? '9+' : String(n), 16, 17);
+  desk.badge(n, c.toDataURL());
+}
+
+// ---------- настройки: тема и цвет ----------
+const ACC = { 'Зелёный': ['#3ddbb0', '#06241c'], 'Синий': ['#5b9dff', '#04122e'], 'Красный': ['#ff6b6b', '#2a0606'], 'Фиолетовый': ['#a67bff', '#17093a'] };
+function applyLook() {
+  document.documentElement.dataset.theme = ls.get('theme') || 'dark';
+  const a = ACC[ls.get('acc')] || ACC['Зелёный'];
+  document.documentElement.style.setProperty('--ac', a[0]); document.documentElement.style.setProperty('--acx', a[1]);
+}
+Object.entries(ACC).forEach(([n, v]) => { const b = mk('button', '', 'sw'); b.title = n; b.setAttribute('aria-label', n); b.style.background = v[0]; b.onclick = () => { ls.set('acc', n); applyLook(); }; $('#acs').append(b); });
+$('#thm').onclick = () => { ls.set('theme', (ls.get('theme') || 'dark') === 'dark' ? 'light' : 'dark'); applyLook(); };
+$('#gear').onclick = () => $('#set').showModal();
+$('#cl').onclick = () => $('#set').close();
+$('#as').onchange = async e => { e.target.checked = await desk.setAutostart(e.target.checked); };
+
+applyLook();
 (async () => {
   try {
-    if (window.desk) { cfg = await desk.config(); desk.onMute(toggleMute); $('#hk').hidden = false; hkLabel(); }
-  } catch (err) { console.error(err); }
+    if (window.desk) { cfg = await desk.config(); desk.onMute(toggleMute); $('#hk').hidden = false; hkLabel(); $('#asr').hidden = false; $('#as').checked = !!cfg.autostart; }
+    if (window.desk && /localhost|127\.0\.0\.1/.test(cfg.server)) console.warn('В config.json указан локальный сервер:', cfg.server);
+  } catch (e) { console.error(e); }
   connect();
 })();
 </script>
