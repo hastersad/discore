@@ -11,6 +11,6 @@
     "productName": "Discore",
     "files": ["main.js", "preload.js", "config.json", "renderer/**"],
     "win": { "target": "nsis" },
-    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "runAfterFinish": true, "artifactName": "Discore-Setup.${ext}" }
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "runAfterFinish": true, "artifactName": "Discore-Setup.${ext}" }
   }
 }
