@@ -1,9 +1,10 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, Menu, session } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, Menu, session, Notification, nativeImage } = require('electron');
 const path = require('path'), fs = require('fs');
 const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 const sf = () => path.join(app.getPath('userData'), 'settings.json');
 let st = { hotkey: 'F8' }, win;
 try { st = { ...st, ...JSON.parse(fs.readFileSync(sf(), 'utf8')) }; } catch {}
+const save = () => { try { fs.writeFileSync(sf(), JSON.stringify(st)); } catch {} };
 
 function reg() {
   globalShortcut.unregisterAll();
@@ -24,12 +25,22 @@ app.whenReady().then(() => {
   reg();
 });
 
-ipcMain.handle('get-config', () => ({ server: cfg.server, hotkey: st.hotkey }));
+ipcMain.handle('get-config', () => ({ server: cfg.server, hotkey: st.hotkey, autostart: app.getLoginItemSettings().openAtLogin }));
 ipcMain.handle('set-hotkey', (e, k) => {
   const old = st.hotkey; st.hotkey = k;
   if (!reg()) { st.hotkey = old; reg(); return { ok: false, hotkey: old }; }
-  try { fs.writeFileSync(sf(), JSON.stringify(st)); } catch {}
-  return { ok: true, hotkey: k };
+  save(); return { ok: true, hotkey: k };
+});
+ipcMain.handle('set-autostart', (e, on) => { app.setLoginItemSettings({ openAtLogin: !!on }); return app.getLoginItemSettings().openAtLogin; });
+ipcMain.on('notify', (e, title, body) => {
+  if (!win || win.isFocused() || !Notification.isSupported()) return;
+  const n = new Notification({ title: String(title).slice(0, 60), body: String(body).slice(0, 200) });
+  n.on('click', () => { win.show(); win.focus(); });
+  n.show();
+});
+ipcMain.on('badge', (e, count, dataUrl) => {
+  if (!win) return;
+  try { win.setOverlayIcon(count > 0 ? nativeImage.createFromDataURL(dataUrl) : null, count > 0 ? count + ' непрочитанных' : ''); } catch {}
 });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', () => app.quit());
