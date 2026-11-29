@@ -5,11 +5,13 @@
   "author": "Discore",
   "main": "main.js",
   "scripts": { "start": "electron .", "dist": "electron-builder --win --publish never" },
+  "dependencies": { "electron-updater": "^6.3.9" },
   "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" },
   "build": {
     "appId": "com.discore.app",
     "productName": "Discore",
-    "files": ["main.js", "preload.js", "config.json", "renderer/**"],
+    "files": ["main.js", "preload.js", "splash-preload.js", "config.json", "renderer/**"],
+    "publish": [{ "provider": "github", "owner": "hastersad", "repo": "discore" }],
     "win": { "target": "nsis" },
     "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "runAfterFinish": true, "artifactName": "Discore-Setup.${ext}" }
   }
