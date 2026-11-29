@@ -71,6 +71,11 @@ mark{background:var(--ac);color:var(--acx);border-radius:3px}
 dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(340px,92vw)}
 dialog::backdrop{background:#0008}
 dialog h3{margin:0 0 12px}
+dialog{max-height:90vh;overflow:auto}
+select{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px;max-width:100%}
+.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;width:100%}
+.meter i{display:block;height:100%;width:0;background:var(--ac)}
+input[type=range]{padding:0;width:150px}
 .row{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
 .sw{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);padding:0}
 .av{width:28px;height:28px;border-radius:50%;background:var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;overflow:hidden;flex-shrink:0}
@@ -142,6 +147,14 @@ dialog h3{margin:0 0 12px}
   <div class="row"><span>Тема</span><button class="sm" id="thm">Светлая / тёмная</button></div>
   <div class="row"><span>Цвет</span><span id="acs"></span></div>
   <div class="row" id="asr" hidden><label><input type="checkbox" id="as" style="width:auto"> Запускать вместе с Windows</label></div>
+  <h3 style="margin-top:16px">Звук</h3>
+  <div class="row"><span>Микрофон</span><select id="adev"></select></div>
+  <div class="row"><span>Усиление <b id="agv">100%</b></span><input type="range" id="ag" min="0" max="300" value="100" aria-label="Усиление микрофона"></div>
+  <div class="row"><label><input type="checkbox" id="ans" style="width:auto"> Шумоподавление</label><label><input type="checkbox" id="aec" style="width:auto"> Эхоподавление</label><label><input type="checkbox" id="aagc" style="width:auto"> Автогромкость</label></div>
+  <div class="row"><span>Качество звука</span><select id="akb"><option value="32">Экономное, 32 кбит/с</option><option value="64">Хорошее, 64 кбит/с</option><option value="96">Высокое, 96 кбит/с</option><option value="128">Студийное, 128 кбит/с</option></select></div>
+  <div class="meter" aria-label="Уровень микрофона"><i id="lvl"></i></div>
+  <div class="row"><button class="sm" id="atest">Проверить микрофон</button></div><p id="ast" class="mu"></p>
+  <p class="mu" style="font-size:12px">Устройство, шумоподавление и эхоподавление применяются со следующего звонка. Усиление и качество меняются сразу или со следующего звонка.</p>
   <div class="row"><button class="sm" id="cl">Закрыть</button></div>
 </dialog>
 
@@ -197,11 +210,11 @@ function connect() {
   };
   ws.onerror = () => console.error('Ошибка соединения с', cfg.server);
 }
-function showAuth() { $('#app').hidden = true; $('#auth').hidden = false; }
+function showAuth() { $('#app').hidden = true; $('#auth').hidden = false; if (!$('#au').value) $('#au').value = ls.get('lastuser') || ''; }
 
 function on(m) {
   if (m.t === 'authed') {
-    me = m.name; keep({ user: m.name, token: m.token });
+    me = m.name; keep({ user: m.name, token: m.token }); ls.set('lastuser', m.name);
     $('#auth').hidden = true; $('#app').hidden = false; $('#me').textContent = m.name;
     if (cur) send({ t: 'history', with: cur });
   } else if (m.t === 'err') {
@@ -340,21 +353,77 @@ $('#emb').onclick = () => { $('#emo').hidden = !$('#emo').hidden; };
 function bar(text, btns = []) {
   const b = $('#callbar'); b.hidden = !text; b.innerHTML = ''; if (text) b.append(mk('span', text), ...btns);
 }
+const aset = Object.assign({ dev: '', gain: 1, ns: true, ec: true, agc: true, kbps: 64 }, (() => { try { return JSON.parse(ls.get('audio') || '{}'); } catch { return {}; } })());
+const saveAudio = () => ls.set('audio', JSON.stringify(aset));
+let actx = null, raw = null, gainNode = null, analyser = null, statT = null, prevStat = null;
+function opusSdp(sdp, kbps) {
+  const m = sdp.match(/a=rtpmap:(\d+) opus\/48000\/2/); if (!m) return sdp;
+  const pt = m[1], re = new RegExp('a=fmtp:' + pt + ' (.*)');
+  const rest = (re.exec(sdp) || [])[1] || '';
+  const kept = rest.split(';').filter(p => p && !/^(maxaveragebitrate|useinbandfec|usedtx|stereo)=/.test(p));
+  const line = 'a=fmtp:' + pt + ' ' + [...kept, 'maxaveragebitrate=' + kbps * 1000, 'useinbandfec=1', 'usedtx=0', 'stereo=0'].join(';');
+  return re.test(sdp) ? sdp.replace(re, line) : sdp.replace(m[0], m[0] + '\r\n' + line);
+}
+function qualityOf(rtt, loss, jit) {
+  if (rtt > 400 || loss > 8 || jit > 80) return 'плохое';
+  if (rtt > 200 || loss > 3 || jit > 40) return 'среднее';
+  return 'хорошее';
+}
 async function mic() {
-  if (!stream) { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); applyMute(); }
+  if (stream) return;
+  const c = { echoCancellation: aset.ec, noiseSuppression: aset.ns, autoGainControl: aset.agc, channelCount: 1 };
+  try { raw = await navigator.mediaDevices.getUserMedia({ audio: aset.dev ? { ...c, deviceId: { exact: aset.dev } } : c }); }
+  catch (e) { if (!aset.dev) throw e; raw = await navigator.mediaDevices.getUserMedia({ audio: c }); }   // выбранный микрофон пропал: берём стандартный
+  actx = new AudioContext(); if (actx.state === 'suspended') await actx.resume().catch(() => {});
+  const src = actx.createMediaStreamSource(raw), dest = actx.createMediaStreamDestination();
+  gainNode = actx.createGain(); gainNode.gain.value = aset.gain;
+  analyser = actx.createAnalyser(); analyser.fftSize = 512;
+  src.connect(gainNode); gainNode.connect(analyser); gainNode.connect(dest);
+  stream = dest.stream; applyMute();
+}
+function stopMic() {
+  if (raw) raw.getTracks().forEach(t => t.stop());
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  try { actx && actx.close(); } catch {}
+  raw = stream = actx = gainNode = analyser = null;
+}
+async function pollStats() {
+  if (!pc || !$('#qs')) return;
+  let rtt = 0, loss = 0, jit = 0, kb = 0;
+  (await pc.getStats()).forEach(r => {
+    if (r.type === 'candidate-pair' && r.nominated && r.currentRoundTripTime != null) rtt = r.currentRoundTripTime * 1000;
+    if (r.type === 'inbound-rtp' && r.kind === 'audio') {
+      jit = (r.jitter || 0) * 1000; const tot = r.packetsReceived + r.packetsLost; loss = tot ? r.packetsLost / tot * 100 : 0;
+      if (prevStat && r.timestamp > prevStat.t) kb = (r.bytesReceived - prevStat.b) * 8 / (r.timestamp - prevStat.t);
+      prevStat = { t: r.timestamp, b: r.bytesReceived };
+    }
+  });
+  $('#qs').textContent = 'Качество: ' + qualityOf(rtt, loss, jit) + ' · пинг ' + Math.round(rtt) + ' мс · потери ' + loss.toFixed(1) + '% · джиттер ' + Math.round(jit) + ' мс · ' + Math.round(kb) + ' кбит/с';
 }
 function newPC(peer) {
   pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
   pc.q = []; stream.getTracks().forEach(t => pc.addTrack(t, stream));
   pc.onicecandidate = e => e.candidate && send({ t: 'sig', to: peer, d: { c: e.candidate } });
   pc.ontrack = e => { audio.srcObject = e.streams[0]; };
-  pc.onconnectionstatechange = () => { if (pc && pc.connectionState === 'failed') end('Не удалось соединиться', true); };
+  pc.onconnectionstatechange = () => {
+    if (!pc) return;
+    if (pc.connectionState === 'failed') end('Не удалось соединиться', true);
+    if (pc.connectionState === 'connected') pc.getSenders().forEach(s => {
+      if (!s.track || s.track.kind !== 'audio') return;
+      const p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = aset.kbps * 1000; s.setParameters(p).catch(() => {});
+    });
+  };
 }
-const live = p => { beep(880); bar('Разговор с ' + p, [btn('Завершить', () => end('Звонок завершён', true))]); };
+const live = p => {
+  beep(880); bar('Разговор с ' + p, [btn('Завершить', () => end('Звонок завершён', true))]);
+  const q = mk('span', '', 'mu'); q.id = 'qs'; q.style.fontSize = '12px'; $('#callbar').insertBefore(q, $('#callbar').lastChild);
+  clearInterval(statT); prevStat = null; statT = setInterval(() => pollStats().catch(() => {}), 2000);
+};
 function end(msg, notify) {
   if (notify && callWith) send({ t: 'hangup', to: callWith });
   try { pc && pc.close(); } catch {}
-  pc = null; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  pc = null; stopMic(); clearInterval(statT);
   audio.srcObject = null; callWith = null; bar(''); head(); if (msg) toast(msg);
 }
 $('#call').onclick = () => {
@@ -371,7 +440,7 @@ async function answered(m) {
   if (!m.ok) return end(m.from + ' не может ответить');
   try { await mic(); } catch { return end('Нет доступа к микрофону', true); }
   newPC(callWith); live(callWith);
-  await pc.setLocalDescription(await pc.createOffer());
+  const off = await pc.createOffer(); off.sdp = opusSdp(off.sdp, aset.kbps); await pc.setLocalDescription(off);
   send({ t: 'sig', to: callWith, d: { s: pc.localDescription } });
 }
 async function sig(m) {
@@ -379,7 +448,7 @@ async function sig(m) {
   if (m.d.s) {
     await pc.setRemoteDescription(m.d.s);
     pc.q.splice(0).forEach(c => pc.addIceCandidate(c).catch(() => {}));
-    if (m.d.s.type === 'offer') { await pc.setLocalDescription(await pc.createAnswer()); send({ t: 'sig', to: m.from, d: { s: pc.localDescription } }); }
+    if (m.d.s.type === 'offer') { const ans = await pc.createAnswer(); ans.sdp = opusSdp(ans.sdp, aset.kbps); await pc.setLocalDescription(ans); send({ t: 'sig', to: m.from, d: { s: pc.localDescription } }); }
   } else if (m.d.c) {
     pc.remoteDescription ? pc.addIceCandidate(m.d.c).catch(() => {}) : pc.q.push(m.d.c);
   }
@@ -430,8 +499,54 @@ function applyLook() {
 }
 Object.entries(ACC).forEach(([n, v]) => { const b = mk('button', '', 'sw'); b.title = n; b.setAttribute('aria-label', n); b.style.background = v[0]; b.onclick = () => { ls.set('acc', n); applyLook(); }; $('#acs').append(b); });
 $('#thm').onclick = () => { ls.set('theme', (ls.get('theme') || 'dark') === 'dark' ? 'light' : 'dark'); applyLook(); };
-$('#gear').onclick = () => $('#set').showModal();
+let levelOn = false;
+async function fillDevices() {
+  try {
+    const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'), s = $('#adev');
+    s.innerHTML = ''; s.append(new Option('По умолчанию', ''));
+    ds.forEach((d, i) => s.append(new Option(d.label || 'Микрофон ' + (i + 1), d.deviceId)));
+    s.value = aset.dev; if (s.value !== aset.dev) s.value = '';
+  } catch {}
+}
+function openSettings() {
+  $('#ag').value = Math.round(aset.gain * 100); $('#agv').textContent = $('#ag').value + '%';
+  $('#ans').checked = aset.ns; $('#aec').checked = aset.ec; $('#aagc').checked = aset.agc; $('#akb').value = String(aset.kbps);
+  fillDevices(); $('#ast').textContent = ''; $('#set').showModal();
+}
+async function startTest() {
+  try { await mic(); } catch { $('#ast').textContent = 'Нет доступа к микрофону'; return false; }
+  levelOn = true; const buf = new Uint8Array(analyser.fftSize);
+  (function tick() {
+    if (!levelOn || !analyser) return;
+    analyser.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += (v - 128) ** 2;
+    $('#lvl').style.width = Math.min(100, Math.sqrt(s / buf.length) / 128 * 300) + '%'; requestAnimationFrame(tick);
+  })();
+  return true;
+}
+$('#gear').onclick = openSettings;
 $('#cl').onclick = () => $('#set').close();
+$('#set').onclose = () => { levelOn = false; if (!callWith && !pc) stopMic(); };
+$('#adev').onchange = async e => { aset.dev = e.target.value; saveAudio(); if (stream && !callWith) { stopMic(); await startTest(); } };
+$('#ag').oninput = e => { aset.gain = e.target.value / 100; $('#agv').textContent = e.target.value + '%'; if (gainNode) gainNode.gain.value = aset.gain; saveAudio(); };
+$('#ans').onchange = e => { aset.ns = e.target.checked; saveAudio(); };
+$('#aec').onchange = e => { aset.ec = e.target.checked; saveAudio(); };
+$('#aagc').onchange = e => { aset.agc = e.target.checked; saveAudio(); };
+$('#akb').onchange = e => { aset.kbps = +e.target.value; saveAudio(); };
+$('#atest').onclick = async () => {
+  if (callWith) return toast('Идёт звонок: проверка недоступна');
+  if (muted) return toast('Сначала включи микрофон (кнопка внизу слева)');
+  if (!stream || !levelOn) { stopMic(); if (!(await startTest())) return; }
+  $('#ast').textContent = 'Говори 4 секунды…';
+  const chunks = [], rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = () => {
+    $('#ast').textContent = 'Воспроизвожу запись (лучше в наушниках)…';
+    const a = new Audio(URL.createObjectURL(new Blob(chunks, { type: rec.mimeType })));
+    a.onended = () => $('#ast').textContent = 'Готово. Слышно хорошо? Подправь усиление и шумоподавление.';
+    a.play().catch(() => {});
+  };
+  rec.start(); setTimeout(() => rec.state === 'recording' && rec.stop(), 4000);
+};
 $('#as').onchange = async e => { e.target.checked = await desk.setAutostart(e.target.checked); };
 
 function avatar(x) {
