@@ -3,7 +3,7 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
 const FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 const UI = path.join(__dirname, '..', 'renderer');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.js': 'text/javascript; charset=utf-8' };
 let S = { users: {}, chats: {} }, pool = null, timer = null;
 
 // Хранилище: файл (локально) или Postgres, если задан DATABASE_URL (бесплатно, например Neon)
@@ -44,7 +44,7 @@ const out = (c, o) => c && c.ws.readyState === 1 && c.ws.send(JSON.stringify(o))
 const hash = (p, s) => crypto.scryptSync(p, s, 32).toString('hex');
 const view = u => ({
   t: 'state',
-  friends: u.friends.map(f => ({ name: U(f).name, online: online.has(f) })),
+  friends: u.friends.map(f => ({ name: U(f).name, online: online.has(f), avatar: U(f).avatar || '' })),
   inc: u.inc.map(f => U(f).name), out: u.out.map(f => U(f).name)
 });
 const push = id => online.has(id) && out(online.get(id), view(U(id)));
@@ -109,10 +109,36 @@ wss.on('connection', ws => {
       case 'dm': {
         const text = String(m.text || '').trim().slice(0, 2000);
         if (!text || !peer || !me.friends.includes(to)) break;
-        const msg = { from: me.name, text, ts: Date.now() }, k = key(c.id, to), a = S.chats[k] = S.chats[k] || [];
+        const now = Date.now(); c.hits = (c.hits || []).filter(t => now - t < 10000);
+        if (c.hits.length >= 8) return err('Слишком часто, подожди несколько секунд');
+        c.hits.push(now);
+        const msg = { id: crypto.randomUUID(), from: me.name, text, ts: now, replyTo: m.replyTo || null, react: {} };
+        const k = key(c.id, to), a = S.chats[k] = S.chats[k] || [];
         a.push(msg); if (a.length > 300) a.shift(); save();
         out(c, { t: 'dm', peer: peer.name, msg }); out(online.get(to), { t: 'dm', peer: me.name, msg });
         break;
+      }
+      case 'edit': case 'delete': case 'react': {
+        if (!peer || !me.friends.includes(to)) break;
+        const a = S.chats[key(c.id, to)] || [], i = a.findIndex(x => x.id === m.id), msg = a[i];
+        if (!msg) break;
+        if (m.t === 'react') {
+          const em = String(m.emoji || '').slice(0, 8); if (!em) break;
+          msg.react = msg.react || {}; const u = msg.react[em] = msg.react[em] || [];
+          const j = u.indexOf(me.name); if (j < 0) u.push(me.name); else u.splice(j, 1);
+          if (!u.length) delete msg.react[em];
+        } else if (msg.from !== me.name) break;
+        else if (m.t === 'edit') { const text = String(m.text || '').trim().slice(0, 2000); if (!text) break; msg.text = text; msg.edited = true; }
+        else a.splice(i, 1);
+        save();
+        const ev = m.t === 'delete' ? { t: 'del', id: m.id } : { t: 'upd', msg };
+        out(c, { ...ev, peer: peer.name }); out(online.get(to), { ...ev, peer: me.name });
+        break;
+      }
+      case 'avatar': {
+        const d = String(m.data || '');
+        if (!/^data:image\/(jpeg|png);base64,/.test(d) || d.length > 40000) return err('Картинка слишком большая');
+        me.avatar = d; save(); push(c.id); me.friends.forEach(push); break;
       }
       case 'call': case 'answer': case 'sig': case 'hangup': {
         if (!peer || !me.friends.includes(to)) break;

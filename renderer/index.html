@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Discore</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#12151f">
 <style>
 :root{--bg:#12151f;--side:#0c0e15;--panel:#1b1f2d;--line:#252a3b;--ac:#3ddbb0;--acx:#06241c;--tx:#e8eaf2;--mu:#8a90a6;--bad:#ff6b6b}
 :root[data-theme=light]{--bg:#f4f5fa;--side:#e6e8f1;--panel:#fff;--line:#d3d6e4;--tx:#1b1f2d;--mu:#5d6379}
@@ -70,11 +73,27 @@ dialog::backdrop{background:#0008}
 dialog h3{margin:0 0 12px}
 .row{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
 .sw{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);padding:0}
-@media(max-width:640px){#side{width:170px}#top input{width:90px}}
+.av{width:28px;height:28px;border-radius:50%;background:var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;overflow:hidden;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.rp{border-left:3px solid var(--ac);padding:2px 8px;margin:2px 0;color:var(--mu);font-size:13px}
+.rx{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.rx button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1px 8px;font-size:13px}
+.rx button.mine{border-color:var(--ac)}
+.ed{color:var(--mu);font-size:12px;margin-left:6px}
+#cm{position:fixed;z-index:35;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:2px;min-width:170px}
+#cm button{background:none;border:0;text-align:left;padding:6px 10px;border-radius:6px}
+#cm button:hover{background:var(--line)}
+#cm .er{display:flex;gap:2px}
+#rb{display:flex;align-items:center;gap:8px;padding:6px 18px;border-top:1px solid var(--line);color:var(--mu)}
+#rb span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rb button,#back{background:none;border:0;font-size:18px}
+#back{display:none}
+@media(max-width:640px){#side{width:170px}#top input{width:90px}#back{display:inline-block}#app.chatopen #side{display:none}#app:not(.chatopen) #main{display:none}#app:not(.chatopen) #side{width:100%}}
 </style>
 </head>
 <body>
 <div id="toast" hidden></div>
+<div id="cm" hidden></div>
 
 <div id="boot" class="full"><div class="spin"></div><div>Подключение к серверу...</div></div>
 <div id="fail" class="full" hidden>
@@ -108,9 +127,10 @@ dialog h3{margin:0 0 12px}
     <div id="callbar" hidden></div>
     <div id="empty">Добавь друга по имени, и вы сможете писать друг другу и звонить.</div>
     <div id="chat" hidden>
-      <div id="top"><span id="peer"></span><input id="q" placeholder="Поиск" aria-label="Поиск по чату"><button id="exp" title="Экспорт переписки">⬇</button><button class="sm" id="call">Позвонить</button></div>
+      <div id="top"><button id="back" aria-label="Назад">←</button><span id="peer"></span><input id="q" placeholder="Поиск" aria-label="Поиск по чату"><button id="exp" title="Экспорт переписки">⬇</button><button class="sm" id="call">Позвонить</button></div>
       <div id="log"></div>
       <div id="emo" hidden></div>
+      <div id="rb" hidden><span id="rbt"></span><button type="button" id="rbx" aria-label="Отмена">✕</button></div>
       <form id="box"><button type="button" id="emb" aria-label="Эмодзи" style="background:none;border:0;font-size:20px">😊</button><input id="tx" maxlength="2000" placeholder="Напиши сообщение" autocomplete="off"><button class="go">Отправить</button></form>
     </div>
   </section>
@@ -118,6 +138,7 @@ dialog h3{margin:0 0 12px}
 
 <dialog id="set">
   <h3>Настройки</h3>
+  <div class="row"><span>Аватарка</span><input type="file" id="avf" accept="image/*" style="width:auto"></div>
   <div class="row"><span>Тема</span><button class="sm" id="thm">Светлая / тёмная</button></div>
   <div class="row"><span>Цвет</span><span id="acs"></span></div>
   <div class="row" id="asr" hidden><label><input type="checkbox" id="as" style="width:auto"> Запускать вместе с Windows</label></div>
@@ -186,8 +207,8 @@ function on(m) {
   } else if (m.t === 'err') {
     if (m.auth) { keep(null); showAuth(); $('#aerr').textContent = m.text; }
     else { toast(m.text); if (m.call) { callWith = null; bar(''); head(); } }
-  } else if (m.t === 'state') { S = m; render(); }
-  else if (m.t === 'hist') { if (m.with === cur) { $('#log').innerHTML = ''; m.msgs.forEach(addMsg); filter(); } }
+  } else if (m.t === 'state') { m.friends.forEach(f => { const o = S.friends.find(x => x.name === f.name); if (o && o.online !== f.online) beep(f.online ? 700 : 400); }); S = m; render(); }
+  else if (m.t === 'hist') { if (m.with === cur) { $('#log').innerHTML = ''; Object.keys(msgs).forEach(k => delete msgs[k]); m.msgs.forEach(addMsg); filter(); } }
   else if (m.t === 'dm') {
     if (m.peer === cur) { addMsg(m.msg); filter(); }
     if (m.msg.from !== me && (m.peer !== cur || document.hidden)) {
@@ -195,6 +216,8 @@ function on(m) {
       if (window.desk) desk.notify(m.msg.from, m.msg.text);
     }
   }
+  else if (m.t === 'upd') { if (m.peer === cur) addMsg(m.msg); }
+  else if (m.t === 'del') { if (m.peer === cur) { delete msgs[m.id]; const el = document.querySelector('[data-id="' + m.id + '"]'); if (el) el.remove(); } }
   else if (m.t === 'ring') {
     if (callWith || ringing) return send({ t: 'answer', to: m.from, ok: false });
     ringing = m.from; beep(660); setTimeout(() => beep(880), 200);
@@ -225,7 +248,7 @@ function render() {
   const f = $('#flist'); f.innerHTML = '';
   [...S.friends].sort((a, b) => b.online - a.online || a.name.localeCompare(b.name)).forEach(x => {
     const b = mk('button', '', 'fr' + (x.name === cur ? ' on' : ''));
-    b.append(mk('i', '', 'dot' + (x.online ? ' up' : '')), mk('span', x.name));
+    b.append(avatar(x), mk('i', '', 'dot' + (x.online ? ' up' : '')), mk('span', x.name));
     if (unread.has(x.name)) b.append(mk('em', '●'));
     b.onclick = () => open(x.name); f.append(b);
   });
@@ -246,17 +269,50 @@ function head() {
   c.textContent = f && !f.online ? 'Не в сети' : 'Позвонить';
 }
 function open(name) {
-  cur = name; unread.delete(name); badge(); $('#empty').hidden = true; $('#chat').hidden = false; $('#q').value = '';
+  cur = name; $('#app').classList.add('chatopen'); unread.delete(name); badge(); $('#empty').hidden = true; $('#chat').hidden = false; $('#q').value = '';
   $('#log').innerHTML = ''; send({ t: 'history', with: name }); render(); $('#tx').focus();
 }
 function addMsg(m) {
-  const d = mk('div', '', 'm' + (m.from === me ? ' me' : ''));
-  d.dataset.t = m.text.toLowerCase(); d.dataset.f = m.from; d.dataset.ts = m.ts;
-  d.append(mk('b', m.from), mk('time', new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })), mk('p', m.text));
-  const l = $('#log'); l.append(d); l.scrollTop = l.scrollHeight;
+  m.id = m.id || 'o' + m.ts; msgs[m.id] = m;
+  let d = document.querySelector('[data-id="' + m.id + '"]'); const fresh = !d;
+  if (fresh) { d = mk('div'); d.dataset.id = m.id; $('#log').append(d); d.oncontextmenu = e => { e.preventDefault(); menu(e, d.dataset.id); }; }
+  d.className = 'm' + (m.from === me ? ' me' : '');
+  d.dataset.t = m.text.toLowerCase(); d.dataset.f = m.from; d.dataset.ts = m.ts; d.dataset.raw = m.text; d.innerHTML = '';
+  const hd = mk('div'); hd.append(mk('b', m.from), mk('time', new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+  if (m.edited) hd.append(mk('span', '(изм.)', 'ed'));
+  d.append(hd);
+  if (m.replyTo && msgs[m.replyTo]) d.append(mk('div', msgs[m.replyTo].from + ': ' + msgs[m.replyTo].text.slice(0, 80), 'rp'));
+  d.append(mk('p', m.text));
+  const rs = Object.entries(m.react || {}).filter(([, u]) => u.length);
+  if (rs.length) {
+    const r = mk('div', '', 'rx');
+    rs.forEach(([e, u]) => { const b = mk('button', e + ' ' + u.length); b.type = 'button'; if (u.includes(me)) b.className = 'mine'; b.title = u.join(', '); b.onclick = () => send({ t: 'react', to: cur, id: m.id, emoji: e }); r.append(b); });
+    d.append(r);
+  }
+  if (fresh) $('#log').scrollTop = $('#log').scrollHeight;
 }
+const msgs = {};
+let replyTo = null, editing = null;
+function menu(e, id) {
+  const m = msgs[id], c = $('#cm'); c.innerHTML = ''; c.hidden = false;
+  const er = mk('div', '', 'er');
+  ['👍', '❤️', '😂', '🔥', '😮'].forEach(x => er.append(btn(x, () => { send({ t: 'react', to: cur, id, emoji: x }); c.hidden = true; })));
+  c.append(er);
+  c.append(btn('Ответить', () => { replyTo = id; editing = null; $('#rb').hidden = false; $('#rbt').textContent = 'Ответ: ' + m.text.slice(0, 60); c.hidden = true; $('#tx').focus(); }));
+  if (m.from === me) {
+    c.append(btn('Редактировать', () => { editing = id; replyTo = null; $('#rb').hidden = false; $('#rbt').textContent = 'Редактирование'; $('#tx').value = m.text; c.hidden = true; $('#tx').focus(); }));
+    c.append(btn('Удалить', () => { send({ t: 'delete', to: cur, id }); c.hidden = true; }));
+  }
+  c.style.left = Math.min(e.clientX, innerWidth - 190) + 'px'; c.style.top = Math.min(e.clientY, innerHeight - 230) + 'px';
+}
+document.addEventListener('click', e => { if (!e.target.closest('#cm')) $('#cm').hidden = true; });
+$('#rbx').onclick = () => { replyTo = editing = null; $('#rb').hidden = true; $('#tx').value = ''; };
 $('#add').onsubmit = e => { e.preventDefault(); const v = $('#an').value.trim(); if (v) { send({ t: 'addfriend', user: v }); $('#an').value = ''; } };
-$('#box').onsubmit = e => { e.preventDefault(); const v = $('#tx').value.trim(); if (v && cur) { send({ t: 'dm', to: cur, text: v }); $('#tx').value = ''; } };
+$('#box').onsubmit = e => {
+  e.preventDefault(); const v = $('#tx').value.trim(); if (!v || !cur) return;
+  if (editing) send({ t: 'edit', to: cur, id: editing, text: v }); else send({ t: 'dm', to: cur, text: v, replyTo });
+  $('#tx').value = ''; replyTo = editing = null; $('#rb').hidden = true;
+};
 
 // ---------- поиск, экспорт, эмодзи ----------
 function filter() {
@@ -294,7 +350,7 @@ function newPC(peer) {
   pc.ontrack = e => { audio.srcObject = e.streams[0]; };
   pc.onconnectionstatechange = () => { if (pc && pc.connectionState === 'failed') end('Не удалось соединиться', true); };
 }
-const live = p => bar('Разговор с ' + p, [btn('Завершить', () => end('Звонок завершён', true))]);
+const live = p => { beep(880); bar('Разговор с ' + p, [btn('Завершить', () => end('Звонок завершён', true))]); };
 function end(msg, notify) {
   if (notify && callWith) send({ t: 'hangup', to: callWith });
   try { pc && pc.close(); } catch {}
@@ -378,6 +434,23 @@ $('#gear').onclick = () => $('#set').showModal();
 $('#cl').onclick = () => $('#set').close();
 $('#as').onchange = async e => { e.target.checked = await desk.setAutostart(e.target.checked); };
 
+function avatar(x) {
+  const a = mk('span', x.avatar ? '' : x.name[0].toUpperCase(), 'av');
+  if (x.avatar) { const i = mk('img'); i.src = x.avatar; i.alt = ''; a.append(i); }
+  return a;
+}
+$('#avf').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const im = new Image();
+  im.onload = () => {
+    const c = mk('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), s = Math.min(im.width, im.height);
+    g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 96, 96);
+    send({ t: 'avatar', data: c.toDataURL('image/jpeg', 0.8) }); toast('Аватарка обновлена');
+  };
+  im.src = URL.createObjectURL(f);
+};
+$('#back').onclick = () => { $('#app').classList.remove('chatopen'); cur = null; render(); };
+if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 applyLook();
 (async () => {
   try {

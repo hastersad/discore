@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+<defs>
+<linearGradient id="chrome" gradientUnits="userSpaceOnUse" x1="436" y1="390" x2="576" y2="586">
+ <stop offset="0" stop-color="#050409"/><stop offset="0.1" stop-color="#2a2646"/><stop offset="0.2" stop-color="#ffffff"/>
+ <stop offset="0.3" stop-color="#7f78c0"/><stop offset="0.38" stop-color="#06050b"/><stop offset="0.46" stop-color="#0d0b18"/>
+ <stop offset="0.55" stop-color="#d9d6f5"/><stop offset="0.63" stop-color="#ffffff"/><stop offset="0.72" stop-color="#4a4478"/>
+ <stop offset="0.85" stop-color="#0a0813"/><stop offset="1" stop-color="#050409"/>
+</linearGradient>
+<linearGradient id="tipshade" gradientUnits="userSpaceOnUse" x1="70" y1="805" x2="933" y2="190">
+ <stop offset="0" stop-color="#05040a" stop-opacity="0.5"/><stop offset="0.28" stop-color="#05040a" stop-opacity="0"/>
+ <stop offset="0.72" stop-color="#05040a" stop-opacity="0"/><stop offset="1" stop-color="#05040a" stop-opacity="0.5"/>
+</linearGradient>
+<linearGradient id="tooth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9b6cf"/></linearGradient>
+<filter id="bev" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+ <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b"/>
+ <feSpecularLighting in="b" surfaceScale="9" specularConstant="1.3" specularExponent="26" lighting-color="#f1eeff" result="s1"><feDistantLight azimuth="235" elevation="38"/></feSpecularLighting>
+ <feComposite in="s1" in2="SourceAlpha" operator="in" result="s1c"/>
+ <feSpecularLighting in="b" surfaceScale="9" specularConstant="0.9" specularExponent="22" lighting-color="#7a63ff" result="s2"><feDistantLight azimuth="55" elevation="30"/></feSpecularLighting>
+ <feComposite in="s2" in2="SourceAlpha" operator="in" result="s2c"/>
+ <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="s1c"/><feMergeNode in="s2c"/></feMerge>
+</filter>
+<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<path d="M933 190C581.1 441.5 567.2 491.9 834 550C547.5 512.1 440.6 547.8 70 805C430.0 538.2 448.8 489.6 204 458C469.4 468.8 571.5 431.3 933 190Z" fill="#8f86ff" opacity="0.25" stroke="#8f86ff" stroke-width="16" stroke-linejoin="round" filter="url(#glow)"/>
+<g filter="url(#bev)">
+ <path d="M933 190C581.1 441.5 567.2 491.9 834 550C547.5 512.1 440.6 547.8 70 805C430.0 538.2 448.8 489.6 204 458C469.4 468.8 571.5 431.3 933 190Z" fill="url(#chrome)" stroke="url(#chrome)" stroke-width="16" stroke-linejoin="round"/>
+ <path d="M933 190C581.1 441.5 567.2 491.9 834 550C547.5 512.1 440.6 547.8 70 805C430.0 538.2 448.8 489.6 204 458C469.4 468.8 571.5 431.3 933 190Z" fill="url(#tipshade)" stroke="url(#tipshade)" stroke-width="16" stroke-linejoin="round"/>
+</g>
+<path d="M444.0 488Q506 457.5 568.0 488Q553.12 546.4 506 547.8Q458.88 546.4 444.0 488Z" fill="#000" stroke="#1c1830" stroke-width="3" stroke-linejoin="round"/>
+<g fill="url(#tooth)" stroke="#8d89aa" stroke-width="1.5" stroke-linejoin="round"><path d="M462.2 478.6Q472.0 499.5 476.2 516.6Q480.4 499.5 490.2 478.6Z"/><path d="M521.8 478.6Q531.6 499.5 535.8 516.6Q540.0 499.5 549.8 478.6Z"/></g>
+</svg>
