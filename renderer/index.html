@@ -153,7 +153,7 @@ input[type=range]{padding:0;width:150px}
   <div class="row"><label><input type="checkbox" id="ans" style="width:auto"> Шумоподавление</label><label><input type="checkbox" id="aec" style="width:auto"> Эхоподавление</label><label><input type="checkbox" id="aagc" style="width:auto"> Автогромкость</label></div>
   <div class="row"><span>Качество звука</span><select id="akb"><option value="32">Экономное, 32 кбит/с</option><option value="64">Хорошее, 64 кбит/с</option><option value="96">Высокое, 96 кбит/с</option><option value="128">Студийное, 128 кбит/с</option></select></div>
   <div class="meter" aria-label="Уровень микрофона"><i id="lvl"></i></div>
-  <div class="row"><button class="sm" id="atest">Проверить микрофон</button></div><p id="ast" class="mu"></p>
+  <div class="row"><button class="sm" id="atest">Проверить микрофон</button><button class="sm" id="amon" style="background:var(--panel);color:var(--tx);border:1px solid var(--line)">Слушать себя вживую</button></div><p id="ast" class="mu"></p>
   <p class="mu" style="font-size:12px">Устройство, шумоподавление и эхоподавление применяются со следующего звонка. Усиление и качество меняются сразу или со следующего звонка.</p>
   <div class="row"><button class="sm" id="cl">Закрыть</button></div>
 </dialog>
@@ -385,7 +385,7 @@ function stopMic() {
   if (raw) raw.getTracks().forEach(t => t.stop());
   if (stream) stream.getTracks().forEach(t => t.stop());
   try { actx && actx.close(); } catch {}
-  raw = stream = actx = gainNode = analyser = null;
+  raw = stream = actx = gainNode = analyser = null; monitoring = false; const mb = $('#amon'); if (mb) mb.textContent = 'Слушать себя вживую';
 }
 async function pollStats() {
   if (!pc || !$('#qs')) return;
@@ -532,20 +532,51 @@ $('#ans').onchange = e => { aset.ns = e.target.checked; saveAudio(); };
 $('#aec').onchange = e => { aset.ec = e.target.checked; saveAudio(); };
 $('#aagc').onchange = e => { aset.agc = e.target.checked; saveAudio(); };
 $('#akb').onchange = e => { aset.kbps = +e.target.value; saveAudio(); };
+let monitoring = false;
+function setMonitor(on) {
+  if (!actx || !gainNode) on = false;
+  if (on && !monitoring) gainNode.connect(actx.destination);
+  if (!on && monitoring && gainNode) { try { gainNode.disconnect(actx.destination); } catch {} }
+  monitoring = on; $('#amon').textContent = on ? 'Выключить прослушивание' : 'Слушать себя вживую';
+  if (on) $('#ast').textContent = 'Ты слышишь себя с небольшой задержкой. Используй наушники, иначе будет свист.';
+}
+$('#amon').onclick = async () => {
+  if (callWith) return toast('Идёт звонок: проверка недоступна');
+  if (muted) return toast('Сначала включи микрофон (кнопка внизу слева)');
+  if (monitoring) return setMonitor(false);
+  if (!stream || !levelOn) { stopMic(); if (!(await startTest())) return; }
+  setMonitor(true);
+};
+function verdict(frames, peak) {
+  const s = [...frames].sort((a, b) => a - b), n = s.length;
+  const noise = s[Math.floor(n * 0.1)] || 0, voice = s[Math.floor(n * 0.9)] || 0;
+  const db = x => x > 0 ? 20 * Math.log10(x) : -100, out = [];
+  if (voice < 0.02) out.push('Очень тихо: подними усиление или говори ближе к микрофону.');
+  else if (voice < 0.05) out.push('Тише нормы: можно поднять усиление.');
+  if (peak > 0.98) out.push('Звук зашкаливает (будут искажения): уменьши усиление.');
+  if (voice > 0 && db(voice) - db(noise) < 15) out.push('Много фонового шума: включи шумоподавление и отодвинь микрофон от вентилятора.');
+  return (out.length ? out.join(' ') : 'Уровень и чистота в норме.') + ' (голос ' + Math.round(db(voice)) + ' дБ, фон ' + Math.round(db(noise)) + ' дБ)';
+}
 $('#atest').onclick = async () => {
   if (callWith) return toast('Идёт звонок: проверка недоступна');
   if (muted) return toast('Сначала включи микрофон (кнопка внизу слева)');
+  setMonitor(false);
   if (!stream || !levelOn) { stopMic(); if (!(await startTest())) return; }
-  $('#ast').textContent = 'Говори 4 секунды…';
-  const chunks = [], rec = new MediaRecorder(stream);
+  $('#ast').textContent = 'Говори 5 секунд…';
+  const chunks = [], rec = new MediaRecorder(stream), frames = [], f = new Float32Array(analyser.fftSize); let peak = 0;
+  const sampler = setInterval(() => {
+    if (!analyser) return; analyser.getFloatTimeDomainData(f); let sum = 0;
+    for (const v of f) { sum += v * v; peak = Math.max(peak, Math.abs(v)); } frames.push(Math.sqrt(sum / f.length));
+  }, 50);
   rec.ondataavailable = e => chunks.push(e.data);
   rec.onstop = () => {
+    clearInterval(sampler); const res = verdict(frames, peak);
     $('#ast').textContent = 'Воспроизвожу запись (лучше в наушниках)…';
     const a = new Audio(URL.createObjectURL(new Blob(chunks, { type: rec.mimeType })));
-    a.onended = () => $('#ast').textContent = 'Готово. Слышно хорошо? Подправь усиление и шумоподавление.';
-    a.play().catch(() => {});
+    a.onended = () => { $('#ast').textContent = res; };
+    a.play().catch(() => { $('#ast').textContent = res; });
   };
-  rec.start(); setTimeout(() => rec.state === 'recording' && rec.stop(), 4000);
+  rec.start(); setTimeout(() => rec.state === 'recording' && rec.stop(), 5000);
 };
 $('#as').onchange = async e => { e.target.checked = await desk.setAutostart(e.target.checked); };
 
