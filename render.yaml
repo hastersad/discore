@@ -6,3 +6,10 @@ services:
     buildCommand: cd server && npm install
     startCommand: node server/server.js
     healthCheckPath: /health
+  - type: web
+    name: discore-next
+    runtime: docker
+    plan: free
+    dockerfilePath: ./next/Dockerfile
+    dockerContext: ./next
+    healthCheckPath: /health
