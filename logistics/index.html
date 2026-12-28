@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Миры логистики</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Playfair+Display:ital,wght@1,900&family=Russo+One&family=Rubik+Mono+One&family=Oswald:wght@700&family=Onest:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit;margin:0}html,body{height:100%;overflow:hidden;font-family:Onest,sans-serif;touch-action:none}
+.w{position:absolute;top:0;left:0;right:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;-webkit-align-items:center;-webkit-justify-content:space-between;flex-direction:column;align-items:center;justify-content:space-between;padding:3vh 44px 3vh 20px;padding:calc(3vh + env(safe-area-inset-top,0px)) 44px calc(3vh + env(safe-area-inset-bottom,0px)) 20px;visibility:hidden}
+.w.on{visibility:visible;z-index:1}.w.in{visibility:visible;z-index:2}
+h1{font-size:9vw;font-size:min(11vw,17vh);line-height:1;text-align:center;white-space:nowrap;font-weight:400}
+svg{width:100%;max-width:640px;height:50vh;min-height:0;-webkit-flex:1;flex:1;-webkit-animation:fl 5s ease-in-out infinite;animation:fl 5s ease-in-out infinite}
+@-webkit-keyframes fl{50%{-webkit-transform:translateY(-10px)}}@keyframes fl{50%{transform:translateY(-10px)}}
+.on polygon.b,.in polygon.b{-webkit-animation:drop .7s cubic-bezier(.2,1.4,.4,1) both;animation:drop .7s cubic-bezier(.2,1.4,.4,1) both}
+@-webkit-keyframes drop{from{opacity:0;-webkit-transform:translateY(-70px)}}@keyframes drop{from{opacity:0;transform:translateY(-70px)}}
+p{max-width:46ch;text-align:center;line-height:1.5}
+.calc{text-align:center;margin-top:10px}.calc>*{display:inline-block;margin:4px}
+select,input,button{font:inherit;color:inherit;background:transparent;border:1.5px solid currentColor;border-radius:99px;padding:6px 12px}
+option{color:#000}input{width:5em}
+nav{position:fixed;right:8px;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%);z-index:5;mix-blend-mode:difference;color:#fff}
+nav button{display:block;margin:4px 0;border:0;padding:6px;cursor:pointer}nav i{display:block;width:10px;height:10px;border-radius:9px;border:1.5px solid #fff}
+nav [aria-current] i{background:#fff;height:26px}
+@media (prefers-reduced-motion:reduce){svg,polygon.b{animation:none!important}}
+</style></head><body>
+<main id="m"></main><nav id="n" aria-label="Разделы"></nav>
+<script>
+var W=[["Склад","Unbounded","#e8dcc4","#3b2a18","Приёмка, остатки и места хранения: видно, что лежит и чего не хватает.",["#c99a62","#8a6a45","#e6c08c"]],["Упаковка","Playfair Display","#5b2440","#ffc2ad","Выберите короб и количество: объём и вес посчитаются сами.",["#e59a7a","#ffd3b0","#b9566a"]],["FBS и FBO","Russo One","#1c3568","#eef4ff","Поставки на Wildberries и следующие маркетплейсы: что собрать и куда везти.",["#8fb7ff","#e9f1ff","#a43cc4"]],["Везём","Rubik Mono One","#c2361f","#fff0d8","Сравнение транспортных компаний и заявки на перевозку.",["#ffb13b","#3a2a2a","#fff0d8"]],["Закупки","Oswald","#dfe8b9","#1f4632","Цены посредников в одном месте, с историей обновлений.",["#3f8f5f","#f2c14e","#1f4632"]]];
+function shade(h,k){return "#"+h.slice(1).match(/../g).map(function(x){return ("0"+Math.round(parseInt(x,16)*k).toString(16)).slice(-2)}).join("")}
+function P(p){return [30*(p[0]-p[1]),17*(p[0]+p[1])-34*p[2]].join(",")}
+function box(v,i){
+var x=v[0],y=v[1],z=v[2],a=v[3],b=v[4],c=v[5],col=v[6];
+function f(pts,k){return '<polygon class="b" style="-webkit-animation-delay:'+.07*i+'s;animation-delay:'+.07*i+'s" fill="'+shade(col,k)+'" points="'+pts.map(P).join(" ")+'"/>'}
+return f([[x,y+b,z],[x+a,y+b,z],[x+a,y+b,z+c],[x,y+b,z+c]],.8)+f([[x+a,y,z],[x+a,y+b,z],[x+a,y+b,z+c],[x+a,y,z+c]],.62)+f([[x,y,z+c],[x+a,y,z+c],[x+a,y+b,z+c],[x,y+b,z+c]],1)}
+function island(i,col){
+var a=col[0],b=col[1],c=col[2],o=[[0,0,-.8,6,6,.8,"#8d8780"],[0,0,0,6,6,.15,"#d9d3c7"]],r,l,k;
+function add(){o.push([].slice.call(arguments))}
+if(i==0){for(r=0;r<2;r++)for(l=0;l<3;l++){add(.5,.5+2*r,1.1*l+.15,3,1,.12,b);for(k=0;k<3;k++)add(.6+k,.6+2*r,1.1*l+.27,.8,.8,.7,(k+l)%2?a:c)}add(4.4,3.8,.15,1,1.6,.7,"#f2b33d");add(4.4,3.8,.85,1,.6,.9,"#40372f")}
+if(i==1){add(.6,2,.15,4.8,2,1,b);[[.8,2.3],[2.4,2.5],[4,2.2]].forEach(function(p,j){var s=1.3-.2*j;add(p[0],p[1],1.15,s,s,s,a);add(p[0]+.4*s,p[1],1.15+s,.2*s,s,.04,c)});for(l=0;l<4;l++)add(.5,.3,.15+.6*l,1.4,1.1,.55,l%2?a:b);add(4,4.6,.15,1.2,1,.8,c)}
+if(i==2){add(.4,.4,.15,3,2,2.2,b);add(.4,.4,2.35,3,2,.3,c);add(1.3,2.4,.15,1,.05,1.3,"#3b4a63");add(.6,3.8,.5,2.8,1.5,1.7,a);add(3.4,3.9,.5,1,1.3,1.1,b);[.8,2,3.6].forEach(function(x){add(x,5.2,.15,.6,.25,.6,"#26262c")});add(4.5,.8,.15,.9,.9,.9,c);add(4.7,2,.15,.9,.9,.6,a)}
+if(i==3){add(0,2.2,.15,6,1.8,.05,b);for(k=0;k<4;k++)add(.3+1.5*k,3.05,.2,.8,.12,.02,c);[[.3,2.4,a],[3.2,3.2,"#f4f0e8"]].forEach(function(p){var x=p[0],y=p[1];add(x,y,.55,1.8,.8,1.2,p[2]);add(x+1.85,y,.55,.6,.8,.85,a);add(x+.2,y+.8,.25,.4,.1,.4,b);add(x+1.8,y+.8,.25,.4,.1,.4,b)});add(.6,.4,.15,.3,.3,2.4,b);add(.6,.4,2.55,1.2,.3,.7,a)}
+if(i==4){[1,2,3.2,2.4,4].forEach(function(h,j){add(.4+1.05*j,1+j%2*.3,.15,.8,.8,.8*h,j%2?b:a)});for(k=0;k<4;k++)add(.8,4,.15+.25*k,1.3,1.3,.18,b);add(3.2,3.8,.15,2,1.6,1.3,c);add(3.2,3.8,1.45,2,1.6,.2,a)}
+return '<svg viewBox="-200 -150 400 365" aria-hidden="true">'+o.map(box).join("")+'</svg>'}
+var m=document.getElementById("m"),n=document.getElementById("n");
+W.forEach(function(w,i){
+var style=(i==1?"font-style:italic;font-weight:900":"")+(i==0||i==4?"font-weight:800":"");
+var calcHtml=i==1?'<div class="calc"><select id="s" aria-label="Короб"><option value="0.096,15">60×40×40, 15 кг</option><option value="0.0546,10">52×42×25, 10 кг</option></select><input id="q" type="number" min="0" value="10" aria-label="Количество коробов"><output id="r"></output></div>':"";
+m.insertAdjacentHTML("beforeend",'<section class="w" style="background:'+w[2]+';color:'+w[3]+'"><h1 style="font-family:\''+w[1]+'\',sans-serif;'+style+'">'+w[0]+'</h1>'+island(i,w[5])+'<div><p>'+w[4]+'</p>'+calcHtml+'</div></section>');
+n.insertAdjacentHTML("beforeend",'<button aria-label="'+w[0]+'"><i></i></button>')});
+var S=[].slice.call(m.children),D=[].slice.call(n.children),cur=0,busy=false;
+S[0].classList.add("on");D[0].setAttribute("aria-current","true");
+function clip(el,v){el.style.clipPath=el.style.webkitClipPath=v}
+function go(i){
+i=(i+S.length)%S.length;if(busy||i==cur)return;busy=true;
+var el=S[i],t0,rnd=Array.apply(null,Array(90)).map(function(){return .72+.5*Math.random()}),R=.75*Math.sqrt(innerWidth*innerWidth+innerHeight*innerHeight),dur=matchMedia("(prefers-reduced-motion:reduce)").matches?1:1100;
+clip(el,"polygon(0 0,0 0,0 0)");el.classList.add("in");D[cur].removeAttribute("aria-current");D[i].setAttribute("aria-current","true");
+requestAnimationFrame(function step(t){
+t0=t0||t;var k=Math.min((t-t0)/dur,1),e=k*k*(3-2*k);
+clip(el,"polygon("+rnd.map(function(v,j){var a=j/90*6.283,r=R*e*(v+.07*Math.sin(1.7*j+9*k));return (innerWidth/2+Math.cos(a)*r)+"px "+(.52*innerHeight+Math.sin(a)*r)+"px"}).join(",")+")");
+if(k<1)return requestAnimationFrame(step);
+S[cur].classList.remove("on");el.classList.add("on");el.classList.remove("in");clip(el,"");cur=i;busy=false})}
+D.forEach(function(d,i){d.onclick=function(){go(i)}});
+var last=0,y0=null;
+addEventListener("wheel",function(e){if(Math.abs(e.deltaY)>10&&Date.now()-last>1300){last=Date.now();go(cur+(e.deltaY>0?1:-1))}});
+addEventListener("keydown",function(e){var k=e.keyCode;if(/INPUT|SELECT/.test(e.target.tagName))return;if(k==40||k==34)go(cur+1);if(k==38||k==33)go(cur-1)});
+addEventListener("touchstart",function(e){y0=/INPUT|SELECT|BUTTON|^I$/.test(e.target.tagName)?null:e.touches[0].clientY});
+addEventListener("touchmove",function(e){if(y0!==null)e.preventDefault()},{passive:false});
+addEventListener("touchend",function(e){if(y0===null)return;var d=y0-e.changedTouches[0].clientY;if(Math.abs(d)>40)go(cur+(d>0?1:-1))});
+var s=document.getElementById("s"),q=document.getElementById("q");
+function calc(){var p=s.value.split(","),c=Math.max(0,+q.value||0);document.getElementById("r").textContent=(p[0]*c).toLocaleString("ru",{maximumFractionDigits:3})+" м³, "+(p[1]*c).toLocaleString("ru")+" кг"}
+s.onchange=q.oninput=calc;calc();
+</script></body></html>
