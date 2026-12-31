@@ -2,49 +2,49 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Миры логистики</title></head><body>
 <script>
 function enhance(){
-var baseIsland=island;
-document.head.insertAdjacentHTML("beforeend","<style>html,body{background:#050506}.w{background:transparent!important;color:#eee!important}.w.on{z-index:2}.w.in{z-index:1}.w h1,.w>div{-webkit-transition:opacity .25s;transition:opacity .25s}.w.hide h1,.w.hide>div{opacity:0}option{color:#000}</style>");
-document.body.insertAdjacentHTML("beforeend",'<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient><radialGradient id="sh"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="ball" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs></svg>');
-var defs=document.querySelector("defs");
-function line(p,col,w){return '<polyline fill="none" stroke="'+col+'" stroke-width="'+w+'" points="'+p.map(P).join(" ")+'"/>'}
-box=function(v){
-var x=v[0],y=v[1],z=v[2],a=v[3],b=v[4],c=v[5],col=v[6];
-var r=a>=4&&b>=4?.7:.04;
-function slab(h,fill){return '<rect x="'+x+'" y="'+y+'" width="'+a+'" height="'+b+'" rx="'+r+'" ry="'+r+'" fill="'+fill+'" transform="matrix(30,17,-30,17,0,'+(-34*h)+')"/>'}
-function face(pts,k){return '<polygon fill="'+shade(col,k)+'" points="'+pts.map(P).join(" ")+'"/>'}
-var out='<g>';
-if(r>.1){var n=Math.max(1,Math.ceil(c*14));for(var k=0;k<n;k++)out+=slab(z+c*k/n,shade(col,.55+.25*k/n))}
-else out+=face([[x,y+b,z],[x+a,y+b,z],[x+a,y+b,z+c],[x,y+b,z+c]],.8)+face([[x+a,y,z],[x+a,y+b,z],[x+a,y+b,z+c],[x+a,y,z+c]],.6);
-out+=slab(z+c,col)+slab(z+c,"url(#g)");
-if(a>=.7&&a<=1.3&&b>=.7&&b<=1.3&&c>=.6)out+=line([[x+a/2,y,z+c],[x+a/2,y+b,z+c],[x+a/2,y+b,z+c*.55]],"#f3dfb0",4);
-if(a>=2.5&&a<4&&c>=1.4)for(var w=.25;w<a-.4;w+=.55)out+=line([[x+w,y+b,z+c*.65],[x+w+.3,y+b,z+c*.65]],"#fff2b0",7);
-return out+"</g>"};
-function ball(x,y,z,r,col){var p=P([x,y,z]).split(",");function circle(f){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+f+'"/>'}return circle(col)+circle("url(#ball)")}
-function tree(x,y){return box([x,y,.15,.15,.15,.5,"#6b4a30"])+ball(x,y,.95,13,"#3f7d4c")+ball(x+.1,y,1.3,10,"#59a05f")+ball(x,y+.1,1.6,6,"#7cc070")}
-function man(x,y,col){return box([x,y,.15,.22,.18,.35,"#2d3550"])+box([x,y,.5,.25,.2,.45,col])+ball(x+.12,y+.1,1.12,5,"#f1c29b")+ball(x+.12,y+.1,1.24,4.5,"#f5b82e")}
-island=function(i,col){
-var under=box([.5,.5,-1.3,5,5,.5,"#7a5c46"])+box([1,1,-1.75,4,4,.45,"#5b4335"]);
-var svg=baseIsland(i,col),start=svg.indexOf(">")+1;
-var decor=tree(5.5,.3)+tree(.3,5.4)+man(5.3,3.2,"#e8622c")+man(2.2,5.4,"#2f7fd1");
-return svg.slice(0,start)+'<ellipse cx="0" cy="185" rx="175" ry="28" fill="url(#sh)"/>'+under+svg.slice(start,-6)+decor+"</svg>"};
-
-var N=2400,clouds=[],arts=[];
-for(var i=0;i<S.length;i++){
-var old=S[i].querySelector("svg");old.insertAdjacentHTML("afterend",island(i,W[i][5]));S[i].removeChild(old);
-arts[i]=S[i].querySelector("svg");sample(i)}
+document.head.insertAdjacentHTML("beforeend","<style>html,body{background:#050506}.w{background:transparent!important;color:#eee!important}.w.on{z-index:2}.w.in{z-index:1}.w h1,.w>div{-webkit-transition:opacity .25s;transition:opacity .25s}.w.hide h1,.w.hide>div{opacity:0}option{color:#000}canvas.art{width:100%;max-width:640px;height:50vh;min-height:0;flex:1;object-fit:contain;animation:fl 5s ease-in-out infinite}</style>");
+var F="factory",PK="package",TR="delivery_truck";
+var SC=[
+["#e8b06a",[[F,200,215,200],[PK,88,262,88],[PK,138,292,96],[PK,112,225,66],[TR,282,305,150]]],
+["#ff8fa8",[["clipboard",105,215,105],["balance_scale",298,222,110],[PK,200,268,180],["label",92,298,82],["scissors",306,305,88]]],
+["#7fa8ff",[["department_store",200,218,200],[PK,82,272,80],["shopping_cart",108,312,108],[TR,278,310,168]]],
+["#ff9a3d",[["airplane",108,142,125],["ship",305,205,120],["articulated_lorry",170,285,230],[TR,300,318,105]]],
+["#6fe0a0",[["chart_increasing",200,208,160],["money_bag",100,285,130],["thread",305,270,100],["shopping_cart",235,310,130],["coin",156,322,68],["coin",322,322,56]]]];
+var N=2400,clouds=[],arts=[],cache={};
+function load(n,cb){
+var im=cache[n];
+if(!im){im=cache[n]=new Image();im.crossOrigin="anonymous";
+var folder=n.charAt(0).toUpperCase()+n.slice(1).replace(/_/g," ");
+im.src="https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/"+encodeURIComponent(folder)+"/3D/"+n+"_3d.png"}
+if(im.complete&&im.naturalWidth)cb();else{im.addEventListener("load",cb);im.addEventListener("error",cb)}}
+function oval(q,x,y,rx,ry,fill){q.save();q.translate(x,y);q.scale(1,ry/rx);q.beginPath();q.arc(0,0,rx,0,6.284);q.fillStyle=fill;q.fill();q.restore()}
+function draw(i){
+var c=arts[i],q=c.getContext("2d"),col=SC[i][0],items=SC[i][1];
+q.setTransform(2,0,0,2,0,0);q.clearRect(0,0,400,365);
+var glow=q.createRadialGradient(200,190,20,200,190,190);glow.addColorStop(0,col+"66");glow.addColorStop(1,col+"00");q.fillStyle=glow;q.fillRect(0,0,400,365);
+oval(q,200,285,185,66,"#15161c");
+var side=q.createLinearGradient(20,0,380,0);side.addColorStop(0,"#30323d");side.addColorStop(.5,col);side.addColorStop(1,"#22232b");
+oval(q,200,272,185,66,side);
+var top=q.createLinearGradient(80,210,300,330);top.addColorStop(0,"#4a4d5c");top.addColorStop(1,"#1d1e26");
+oval(q,200,264,182,63,top);
+items.forEach(function(it){
+var im=cache[it[0]];if(!im||!im.naturalWidth)return;
+var x=it[1],y=it[2],s=it[3];
+if(y>230)oval(q,x,y-s*.08,s*.42,s*.12,"rgba(0,0,0,.4)");
+q.drawImage(im,x-s/2,y-s,s,s)})}
 function sample(i){
-var c=arts[i].cloneNode(true);c.insertBefore(defs.cloneNode(true),c.firstChild);
-c.setAttribute("width","400");c.setAttribute("height","365");c.removeAttribute("style");
-var img=new Image();
-img.onload=function(){
 var o=document.createElement("canvas");o.width=200;o.height=183;
-var q=o.getContext("2d");q.drawImage(img,0,0,200,183);
+var q=o.getContext("2d");q.drawImage(arts[i],0,0,200,183);
 var d=q.getImageData(0,0,200,183).data,all=[],pts=[];
-for(var k=0;k<d.length;k+=4)if(d[k+3]>150){var n=k/4;all.push({x:(n%200)*2,y:Math.floor(n/200)*2,c:[d[k],d[k+1],d[k+2]]})}
+for(var k=0;k<d.length;k+=4)if(d[k+3]>190){var n=k/4;all.push({x:(n%200)*2,y:Math.floor(n/200)*2,c:[d[k],d[k+1],d[k+2]]})}
 if(!all.length)return;
 for(var j=0;j<N;j++)pts.push(all[Math.floor(Math.random()*all.length)]);
-clouds[i]=pts};
-img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(c))}
+clouds[i]=pts}
+S.forEach(function(sec,i){
+var c=document.createElement("canvas");c.className="art";c.width=800;c.height=730;
+sec.replaceChild(c,sec.querySelector("svg"));arts[i]=c;
+var left=SC[i][1].length;draw(i);
+SC[i][1].forEach(function(it){load(it[0],function(){if(--left==0){draw(i);sample(i)}})})});
 
 var cv=document.createElement("canvas");
 cv.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0";
